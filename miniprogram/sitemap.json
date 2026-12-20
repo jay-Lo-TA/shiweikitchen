@@ -1,0 +1,4 @@
+{
+  "desc": "点餐页面可索引，订单和个人信息在登录后读取",
+  "rules": [{ "action": "allow", "page": "pages/index/index" }]
+}

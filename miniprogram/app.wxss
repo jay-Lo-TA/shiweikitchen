@@ -1,0 +1,8 @@
+page { background: #f6f7f5; color: #26332b; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; font-size: 28rpx; }
+view, text, button, input, textarea, scroll-view { box-sizing: border-box; }
+button { margin: 0; padding: 0; font-size: inherit; line-height: inherit; background: none; color: inherit; border-radius: 0; }
+button::after { border: 0; }
+button[disabled] { background: #b8c2ba !important; color: #fff !important; }
+button:active { opacity: .76; }
+input, textarea { width: 100%; color: #26332b; font-size: 28rpx; }
+image { display: block; }

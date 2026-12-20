@@ -1,0 +1,87 @@
+<view class="app-shell">
+  <view class="topbar glass" style="padding-top:{{statusBar}}px;">
+    <view class="brand-row">
+      <view class="wordmark"><text class="brand-symbol">{{brandInitial}}</text><view><text class="brand-name">{{config.brand}}</text><text class="brand-en">EVERYDAY KITCHEN</text></view></view>
+    </view>
+  </view>
+
+  <view wx:if="{{tab === 'menu'}}" class="menu-page">
+    <button class="store-line" bindtap="openStore"><view class="pin-icon"></view><text>{{config.storeName}}</text><text class="store-chevron">⌄</text><text class="delivery-label">外送到家</text></button>
+    <view class="intro"><text class="eyebrow">A LITTLE TASTE OF EVERYDAY</text><text class="hero-title">好好吃饭，<text class="hero-second">从这一餐开始。</text></text><text class="hero-note">{{config.tagline || '一日一味，认真做给你。'}}</text></view>
+
+    <view wx:if="{{loading && !products.length}}" class="loading-state"><view class="photo-skeleton"></view><text>厨房正在准备今天的好味道</text></view>
+    <view wx:elif="{{error}}" class="empty-state"><text class="empty-title">暂时连接不上厨房</text><text class="muted">{{error}}</text><button class="secondary-button" bindtap="loadData">重新加载</button></view>
+    <block wx:else>
+      <scroll-view class="categories" scroll-x enhanced show-scrollbar="{{false}}"><view class="category-list"><button wx:for="{{categories}}" wx:key="*this" class="category {{category === item ? 'selected' : ''}}" data-category="{{item}}" bindtap="selectCategory">{{item}}</button></view></scroll-view>
+      <swiper wx:if="{{cards.length}}" class="food-album" circular="{{cards.length > 1}}" current="{{current}}" previous-margin="62rpx" next-margin="62rpx" duration="480" easing-function="easeOutCubic" bindchange="onSlide">
+        <swiper-item wx:for="{{cards}}" wx:key="id">
+          <view class="food-card {{item.cardClass}}" id="dish-{{item.id}}" data-id="{{item.id}}" bindtap="openDetail" aria-role="button" aria-label="查看{{item.name}}详情">
+            <image class="food-photo" src="{{item.image}}" mode="aspectFill" lazy-load></image>
+            <view class="food-card-copy"><view><text class="food-en">{{item.englishName}}</text><text class="food-name">{{item.name}}</text><text class="food-subtitle">{{item.subtitle}}</text></view><button class="add-circle" data-id="{{item.id}}" catchtap="quickAdd" disabled="{{item.stock === 0}}" aria-label="添加{{item.name}}">{{item.stock === 0 ? '罄' : '+'}}</button></view>
+            <view class="card-price"><text class="currency">¥</text><text class="amount">{{item.priceText}}</text><text class="unit">/ {{item.unit}} · {{item.weight}}</text></view>
+          </view>
+        </swiper-item>
+      </swiper>
+      <view wx:else class="empty-state"><text class="empty-title">这一栏还在准备中</text><text class="muted">先尝尝其他的好味道吧。</text></view>
+      <view wx:if="{{cards.length}}" class="album-controls"><button class="arrow-button" bindtap="previous" aria-label="上一道餐品">‹</button><view class="album-count"><text class="active-count">{{activeNumber}}</text><text class="count-divider">/</text><text>{{totalNumber}}</text></view><button class="arrow-button" bindtap="next" aria-label="下一道餐品">›</button></view>
+      <text wx:if="{{cards.length}}" class="album-hint">左右滑动挑选，轻点展开一份好味。</text>
+      <view class="kitchen-note"><text class="small-leaf">◌</text><text>每日现做</text><text class="note-divider">·</text><text>用心选料</text><text class="note-divider">·</text><text>新鲜到家</text></view>
+    </block>
+  </view>
+
+  <view wx:elif="{{tab === 'orders'}}" class="content-page">
+    <view class="section-heading"><view><text class="eyebrow">YOUR LITTLE MOMENTS</text><text class="page-title">我的订单</text></view><button wx:if="{{user}}" class="text-button" bindtap="loadOrders">刷新</button></view>
+    <view wx:if="{{!user}}" class="empty-state"><view class="empty-bag-icon"></view><text class="empty-title">每一餐，都值得期待。</text><text class="muted">登录后查看订单与配送进度。</text><button class="primary-button" bindtap="openLogin">登录 / 注册</button></view>
+    <view wx:elif="{{ordersLoading && !orders.length}}" class="empty-state"><text class="muted">正在查找你的订单…</text></view>
+    <view wx:elif="{{ordersError}}" class="empty-state"><text class="empty-title">订单暂时没有加载出来</text><text class="muted">{{ordersError}}</text><button class="secondary-button" bindtap="loadOrders">再试一次</button></view>
+    <view wx:elif="{{!orders.length}}" class="empty-state"><view class="empty-bag-icon"></view><text class="empty-title">还没有一餐的故事</text><text class="muted">去挑一道喜欢的，今天好好吃饭。</text><button class="primary-button" data-tab="menu" bindtap="switchTab">去看看餐品</button></view>
+    <view wx:else class="orders-list">
+      <view wx:for="{{orders}}" wx:key="id" wx:for-item="order" class="order-card">
+        <view class="order-top"><text>{{config.storeName}}</text><text class="status-tag status-{{order.status}}">{{order.statusLabel}}</text></view>
+        <view wx:for="{{order.items}}" wx:key="productId" class="order-dish"><image src="{{item.image}}" mode="aspectFill"></image><view><text class="order-dish-name">{{item.name}}</text><text class="muted">× {{item.quantity}}</text></view><text>¥{{item.price}}</text></view>
+        <view class="order-address"><text>送至 {{order.deliveryAddress}}</text><text>{{order.deliveryName}} · {{order.deliveryPhone}}</text></view>
+        <view class="order-bottom"><text class="order-date">{{order.createdText}}</text><text>合计 <text class="order-total">¥{{order.totalText}}</text></text></view>
+        <view wx:if="{{order.status === 'unpaid'}}" class="order-actions"><button class="secondary-button compact" data-id="{{order.id}}" bindtap="cancelOrder" disabled="{{busy || payingId !== ''}}">取消订单</button><button class="primary-button compact" data-id="{{order.id}}" bindtap="payOrder" loading="{{payingId === order.id}}" disabled="{{payingId !== ''}}">去付款</button></view>
+        <text wx:if="{{order.status === 'unpaid'}}" class="order-footnote">未付款订单会保留，可稍后继续支付。</text>
+        <text wx:if="{{order.status === 'pending'}}" class="order-footnote">已付款，正在等待厨房接单。</text>
+        <text wx:if="{{order.status === 'delivering'}}" class="order-footnote">好味道正在路上，请留意来电。</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:else class="content-page profile-page">
+    <view class="section-heading"><view><text class="eyebrow">MAKE YOURSELF AT HOME</text><text class="page-title">我的{{config.brand}}</text></view></view>
+    <view class="profile-intro"><view class="profile-avatar">{{brandInitial}}</view><text class="profile-name">{{user ? user.nickname : '今天，也要好好吃饭。'}}</text><text class="muted">{{user ? '欢迎回来，这里总有一份你的好味道。' : '一个账号，记下每一餐的喜欢。'}}</text><button wx:if="{{!user}}" class="primary-button" bindtap="openLogin">登录 / 注册</button></view>
+    <view class="profile-links"><button data-tab="orders" bindtap="switchTab"><text>我的订单</text><text>›</text></button><button bindtap="openStore"><text>门店与配送</text><text>›</text></button><button bindtap="callStore"><text>联系门店</text><text>›</text></button><button bindtap="openPrivacy"><text>隐私说明</text><text>›</text></button><button wx:if="{{user}}" bindtap="logout"><text>退出登录</text><text>›</text></button></view>
+    <view class="profile-footer"><text class="brand-en">EVERYDAY KITCHEN</text><text>把一餐做好，把日子过好。</text></view>
+  </view>
+
+  <view wx:if="{{tab === 'menu' && bagCount}}" class="bag-dock glass"><button class="bag-summary" bindtap="openBag"><view class="bag-icon"><text class="bag-badge">{{bagCount}}</text></view><view><text class="bag-dock-title">一袋好味</text><text class="bag-dock-total">¥{{subtotal}}<text class="bag-dock-note"> 另计配送费</text></text></view></button><button class="dock-checkout" bindtap="checkout">去下单 <text>↗</text></button></view>
+
+  <view class="tabbar glass"><button class="tab-button {{tab === 'menu' ? 'active' : ''}}" data-tab="menu" bindtap="switchTab"><view class="tab-icon menu-icon"><view></view><view></view><view></view><view></view></view><text>点餐</text></button><button class="tab-button {{tab === 'orders' ? 'active' : ''}}" data-tab="orders" bindtap="switchTab"><view class="tab-icon receipt-icon"><view></view><view></view></view><text>订单</text></button><button class="tab-button {{tab === 'profile' ? 'active' : ''}}" data-tab="profile" bindtap="switchTab"><view class="tab-icon person-icon"></view><text>我的</text></button></view>
+
+  <view wx:if="{{dialog === 'detail' && detail}}" class="detail-backdrop" catchtouchmove="noop">
+    <view class="detail-sheet" style="{{detailStyle}}">
+      <scroll-view scroll-y class="detail-scroll"><image class="detail-photo" src="{{detail.image}}" mode="aspectFill"></image><view class="detail-content"><text class="eyebrow">{{detail.englishName}}</text><view class="detail-title-row"><text class="detail-title">{{detail.name}}</text><text class="detail-price">¥{{detail.priceText}}<text>/ {{detail.unit}}</text></text></view><text class="detail-subtitle">{{detail.subtitle}}</text><view class="detail-tags"><text wx:for="{{detail.tags}}" wx:key="*this">{{item}}</text></view><text class="detail-description">{{detail.description}}</text><view class="ingredient-row"><text>一份分量</text><text>{{detail.weight}}</text></view><view class="ingredient-row"><text>主要食材</text><text>{{detail.ingredients}}</text></view><view class="ingredient-row"><text>过敏原提示</text><text>{{detail.allergens || '请联系门店确认食材信息'}}</text></view><text class="detail-caution">餐品每日现做，售完即止。食材过敏或有特殊饮食需求，请下单前联系门店。</text></view></scroll-view>
+      <button class="detail-close glass" style="top:{{statusBar + 60}}px;" bindtap="closeDialog" aria-label="关闭详情">×</button>
+      <view class="detail-footer glass"><view class="quantity-control"><button data-delta="-1" bindtap="changeDetailQuantity" disabled="{{detailQuantity === 1}}" aria-label="减少数量">−</button><text>{{detailQuantity}}</text><button data-delta="1" bindtap="changeDetailQuantity" disabled="{{detailQuantity >= detailRemaining}}" aria-label="增加数量">+</button></view><button class="primary-button detail-add" bindtap="addDetail" disabled="{{1 > detailRemaining}}">{{detailRemaining > 0 ? '加入购物袋' : detail.stock === 0 ? '今日已售罄' : '已达单品数量上限'}}<text wx:if="{{detailRemaining > 0}}"> · ¥{{detail.price * detailQuantity}}</text></button></view>
+    </view>
+  </view>
+
+  <view wx:if="{{dialog && dialog !== 'detail'}}" class="sheet-backdrop" bindtap="closeDialog" catchtouchmove="noop">
+    <view class="bottom-sheet" catchtap="noop"><view class="sheet-handle"></view><button wx:if="{{dialog !== 'privacy'}}" class="sheet-close" bindtap="closeDialog" aria-label="关闭">×</button>
+      <scroll-view scroll-y class="sheet-scroll">
+        <view wx:if="{{dialog === 'bag'}}" class="sheet-content"><text class="eyebrow">A BAG OF GOOD TASTE</text><text class="sheet-title">你的购物袋</text><view wx:if="{{!bagCount}}" class="empty-state small"><text class="muted">还空着，去装一点喜欢吧。</text><button class="secondary-button" bindtap="closeDialog">继续挑选</button></view><block wx:else><view wx:for="{{bagItems}}" wx:key="id" class="bag-item"><image src="{{item.image}}" mode="aspectFill"></image><view class="bag-item-copy"><text class="bag-item-name">{{item.name}}</text><text class="bag-item-price">¥{{item.priceText}}</text><view class="quantity-control small-control"><button data-id="{{item.id}}" data-delta="-1" bindtap="changeBag">−</button><text>{{item.quantity}}</text><button data-id="{{item.id}}" data-delta="1" bindtap="changeBag" disabled="{{item.quantity >= item.maxQuantity}}">+</button></view></view><text class="line-total">¥{{item.lineTotal}}</text></view><view class="bill-row"><text>餐品小计</text><text>¥{{subtotal}}</text></view><view class="bill-row"><text>配送费</text><text>¥{{deliveryFee}}</text></view><text class="delivery-area">配送范围：{{config.deliveryArea || '请联系门店确认'}}</text><view class="bill-total"><text>合计</text><text>¥{{total}}</text></view><text wx:if="{{minimumMissing > 0}}" class="minimum-note">再选 ¥{{minimumMissing}} 即可起送</text><button class="primary-button full-width" bindtap="checkout" disabled="{{minimumMissing > 0}}">填写配送信息</button><button class="continue-button" bindtap="closeDialog">再逛逛</button></block></view>
+
+        <view wx:elif="{{dialog === 'login'}}" class="sheet-content login-sheet"><text class="eyebrow">WELCOME TO YOUR KITCHEN</text><text class="sheet-title">给这一餐，留个称呼。</text><text class="sheet-subtitle">微信登录后自动创建账号，方便查看订单。</text><view class="form-field"><text class="field-label">怎么称呼你</text><input type="nickname" placeholder="填写你的昵称" maxlength="16" value="{{nickname}}" data-field="nickname" bindinput="onField" /></view><checkbox-group bindchange="consentChanged"><label class="consent-label"><checkbox value="agree" checked="{{consent}}" color="#294c3c" /><text>我已阅读并同意</text><text class="privacy-link" catchtap="openPrivacy">《隐私说明》</text></label></checkbox-group><button class="primary-button full-width" data-mode="wechat" bindtap="login" disabled="{{busy}}" loading="{{busy}}">微信登录 / 注册</button><button wx:if="{{demoAvailable}}" class="secondary-button full-width demo-login" data-mode="demo" bindtap="login" disabled="{{busy}}">使用演示账号体验</button><text wx:if="{{demoAvailable}}" class="demo-notice">演示账号仅用于开发体验，不代表微信授权。</text><text class="login-note">浏览餐品无需登录。</text></view>
+
+        <view wx:elif="{{dialog === 'checkout'}}" class="sheet-content checkout-sheet"><text class="eyebrow">SOMETHING GOOD IS ON THE WAY</text><text class="sheet-title">送一餐好味到家</text><view class="checkout-store"><text>{{config.storeName}}</text><text>{{config.deliveryArea || '请联系门店确认配送范围'}}</text></view><view class="form-field"><text class="field-label">收货人</text><input placeholder="收货人的姓名" value="{{deliveryName}}" data-field="deliveryName" bindinput="onField" maxlength="30" /></view><view class="form-field"><text class="field-label">手机号码</text><input type="number" placeholder="用于配送联系" value="{{deliveryPhone}}" data-field="deliveryPhone" bindinput="onField" maxlength="11" /></view><view class="form-field"><text class="field-label">配送地址</text><textarea auto-height maxlength="200" placeholder="街道、小区、楼栋及门牌号" value="{{deliveryAddress}}" data-field="deliveryAddress" bindinput="onField" /></view><view class="form-field"><text class="field-label">订单备注 <text class="optional">选填</text></text><textarea auto-height maxlength="200" placeholder="口味偏好或配送提醒" value="{{note}}" data-field="note" bindinput="onField" /></view><view class="checkout-items"><view wx:for="{{bagItems}}" wx:key="id"><text>{{item.name}} × {{item.quantity}}</text><text>¥{{item.lineTotal}}</text></view></view><view class="bill-row"><text>配送费</text><text>¥{{deliveryFee}}</text></view><view class="bill-total"><text>微信支付</text><text>¥{{total}}</text></view><text class="checkout-note">请确认地址位于门店配送范围。最终金额以提交订单后服务端确认为准。</text><button class="primary-button full-width" bindtap="submitOrder" disabled="{{busy}}" loading="{{busy}}">提交订单并支付</button></view>
+
+        <view wx:elif="{{dialog === 'store'}}" class="sheet-content store-sheet"><text class="eyebrow">YOUR NEIGHBOURHOOD KITCHEN</text><text class="sheet-title">{{config.storeName}}</text><text class="store-description">把家常的好味道，送到你的日常里。</text><view class="store-info"><text>门店地址</text><text>{{config.address}}</text></view><view class="store-info"><text>营业时间</text><text>{{config.hours}}</text></view><view class="store-info"><text>配送范围</text><text>{{config.deliveryArea || '请联系门店确认'}}</text></view><view class="store-info"><text>配送说明</text><text>¥{{config.minimumOrder}} 起送 · 配送费 ¥{{config.deliveryFee}}</text></view><button class="primary-button full-width" bindtap="callStore">联系门店</button></view>
+
+        <view wx:elif="{{dialog === 'privacy'}}" class="sheet-content privacy-sheet"><text class="eyebrow">YOUR PRIVACY MATTERS</text><text class="sheet-title">隐私说明</text><text class="privacy-heading">我们使用哪些信息</text><text class="privacy-paragraph">微信登录时，我们通过微信官方接口获取账号标识，并保存你填写的昵称，用于创建和识别你的账号。我们不读取微信密码。</text><text class="privacy-heading">为了把一餐送到你手中</text><text class="privacy-paragraph">下单时，我们收集你填写的收货人、手机号码、配送地址、备注及餐品订单，用于配送联系、完成交易和处理售后。支付通过微信支付处理，我们不收集银行卡信息。</text><text class="privacy-heading">信息的保存与使用</text><text class="privacy-paragraph">账号和订单保存在门店服务端，仅用于账号识别、履约和售后。门店应按适用要求管理信息的保存期限、访问权限和删除请求。我们不会把你的个人信息用于广告展示。</text><text class="privacy-heading">联系与管理</text><text class="privacy-paragraph">你可以退出登录，或联系{{config.storeName}}查询、更正及申请删除个人信息。已完成的交易记录可能需要按适用要求保存。</text><text class="privacy-paragraph">门店联系电话：{{config.phone || '请通过门店联系渠道咨询'}}。微信平台的正式《小程序用户隐私保护指引》以小程序设置页面公示的内容为准。</text><button class="primary-button full-width" bindtap="closePrivacy">我知道了</button></view>
+      </scroll-view>
+    </view>
+  </view>
+  <view wx:if="{{toast}}" class="toast" role="status">{{toast}}</view>
+</view>

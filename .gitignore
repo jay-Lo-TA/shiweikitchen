@@ -1,0 +1,14 @@
+node_modules/
+web/dist/
+.env
+server/data/
+data/
+keys/
+*.sqlite*
+.DS_Store
+playwright-report/
+test-results/
+*.log
+.npm-cache/
+project.private.config.json
+docs/local-order-verified.png
